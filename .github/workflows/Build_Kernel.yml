@@ -47,7 +47,7 @@ on:
         description: 'Is KPM support enabled? (是否启用 KPM 支持?)'
         required: true
         type: choice
-        default: 'enable'
+        default: 'disable'
         options:
           - 'enable'
           - 'disable'
@@ -78,7 +78,7 @@ jobs:
             DEVICES="umi,cmi,cas,thyme,munch,dagu,elish,enuma,alioth,apollo,lmi,psyche,pipa"
           fi
           DEVICES_JSON="[$(echo $DEVICES | sed 's/,/","/g' | sed 's/.*/"&"/')]"
-          echo "matrix={\"device\":$DEVICES_JSON}" >> $GITHUB_OUTPUT
+          echo "matrix={"device":$DEVICES_JSON}" >> $GITHUB_OUTPUT
 
   build:
     needs: prepare
@@ -120,10 +120,7 @@ jobs:
         run: |
           echo "正在安装构建依赖..."
           sudo apt update && sudo apt upgrade -y
-          sudo apt install -y \
-            bc binutils-dev bison build-essential ca-certificates ccache cmake curl file flex \
-            git libelf-dev libssl-dev make ninja-build python3-dev texinfo u-boot-tools xz-utils \
-            zlib1g-dev libncurses-dev wget zip cpio python3 python3-pip tree gcc clang lld llvm jq
+          sudo apt install -y             bc binutils-dev bison build-essential ca-certificates ccache cmake curl file flex             git libelf-dev libssl-dev make ninja-build python3-dev texinfo u-boot-tools xz-utils             zlib1g-dev libncurses-dev wget zip cpio python3 python3-pip tree gcc clang lld llvm jq
           echo "✅ Dependency installation complete (依赖安装完成)"
           
       - name: ⚙️ Configuring ccache (配置 ccache)
@@ -201,7 +198,7 @@ jobs:
           echo "⚙️ Configure KernelSU Variants: $KSU_VARIANT (配置 KernelSU 变体: $KSU_VARIANT)"
           
           if [ "$KSU_VARIANT" == "SukiSU-Ultra" ]; then
-            curl -LSs "https://raw.githubusercontent.com/ShirkNeko/SukiSU-Ultra/susfs-dev/kernel/setup.sh" | bash -s susfs-dev
+            curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s susfs-main
           elif [ "$KSU_VARIANT" == "RKSU" ]; then
             curl -LSs "https://raw.githubusercontent.com/rsuntk/KernelSU/susfs-v1.5.5/kernel/setup.sh" | bash -s susfs-v1.5.5
           elif [ "$KSU_VARIANT" == "KernelSU" ]; then
@@ -220,14 +217,7 @@ jobs:
           export PATH="$TOOLCHAIN_DIR/clang/bin:$PATH"
           
           # 定义构建参数
-          MAKE_ARGS="ARCH=arm64 SUBARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            CROSS_COMPILE=$TOOLCHAIN_DIR/gcc/gcc64/bin/aarch64-linux-android- \
-            CROSS_COMPILE_COMPAT=$TOOLCHAIN_DIR/gcc/gcc32/bin/arm-linux-androideabi- \
-            CROSS_COMPILE_ARM32=$TOOLCHAIN_DIR/gcc/gcc32/bin/arm-linux-androideabi- \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            LD=ld.lld HOSTLD=ld.lld \
-            KCFLAGS=-Wno-error \
-            O=out"
+          MAKE_ARGS="ARCH=arm64 SUBARCH=arm64 LLVM=1 LLVM_IAS=1             CROSS_COMPILE=$TOOLCHAIN_DIR/gcc/gcc64/bin/aarch64-linux-android-             CROSS_COMPILE_COMPAT=$TOOLCHAIN_DIR/gcc/gcc32/bin/arm-linux-androideabi-             CROSS_COMPILE_ARM32=$TOOLCHAIN_DIR/gcc/gcc32/bin/arm-linux-androideabi-             CLANG_TRIPLE=aarch64-linux-gnu-             LD=ld.lld HOSTLD=ld.lld             KCFLAGS=-Wno-error             O=out"
           
           # 获取参数
           SYSTEM="${{ github.event.inputs.compiled_system }}"
@@ -241,174 +231,27 @@ jobs:
           
           # 开启一些附加优化配置
           echo "🔧 Applying basic optimized configurations... (应用基本优化配置)"
-          scripts/config --file out/.config \
-            -e KALLSYMS \
-            -e KALLSYMS_ALL \
-            -e KPROBES \
-            -e HAVE_KPROBES \
-            -e KPROBE_EVENTS \
-            -e TMPFS_XATTR=y \
-            -e TMPFS_POSIX_ACL \
-            -e IP_NF_TARGET_TTL \
-            -e IP6_NF_TARGET_HL \
-            -e IP6_NF_MATCH_HL \
-            -e UCLAMP_TASK \
-            -e TCP_CONG_ADVANCED \
-            -e TCP_CONG_BIC \
-            -e TCP_CONG_CUBIC \
-            -e TCP_CONG_WESTWOOD \
-            -e TCP_CONG_HTCP \
-            -e TCP_CONG_HSTCP \
-            -e TCP_CONG_HYBLA \
-            -e TCP_CONG_VEGAS \
-            -e TCP_CONG_NV \
-            -e TCP_CONG_SCALABLE \
-            -e TCP_CONG_LP \
-            -e TCP_CONG_VENO \
-            -e TCP_CONG_YEAH \
-            -e TCP_CONG_ILLINOIS \
-            -e TCP_CONG_DCTCP \
-            -e TCP_CONG_CDG \
-            -e TCP_CONG_BBR \
-            -e DEFAULT_BBR \
-            -e NET_SCHED \
-            -e NET_SCH_HTB \
-            -e NET_SCH_HFSC \
-            -e NET_SCH_PRIO \
-            -e NET_SCH_MULTIQ \
-            -e NET_SCH_RED \
-            -e NET_SCH_SFB \
-            -e NET_SCH_SFQ \
-            -e NET_SCH_TEQL \
-            -e NET_SCH_TBF \
-            -e NET_SCH_CBS \
-            -e NET_SCH_ETF \
-            -e NET_SCH_TAPRIO \
-            -e NET_SCH_GRED \
-            -e NET_SCH_NETEM \
-            -e NET_SCH_DRR \
-            -e NET_SCH_MQPRIO \
-            -e NET_SCH_SKBPRIO \
-            -e NET_SCH_CHOKE \
-            -e NET_SCH_QFQ \
-            -e NET_SCH_CODEL \
-            -e NET_SCH_FQ_CODEL \
-            -e NET_SCH_CAKE \
-            -e NET_SCH_FQ \
-            -e NET_SCH_HHF \
-            -e NET_SCH_PIE \
-            -e NET_SCH_FQ_PIE \
-            -e NET_SCH_INGRESS \
-            -e NET_SCH_PLUG \
-            -e NET_SCH_ETS \
-            -e NET_SCH_FIFO \
-            -e NET_SCH_DEFAULT \
-            -e DEFAULT_FQ \
-            -e MQ_IOSCHED_DEADLINE \
-            -e MQ_IOSCHED_KYBER \
-            -e IOSCHED_BFQ \
-            -e BFQ_GROUP_IOSCHED \
-            -e ENERGY_MODEL \
-            -e CPU_IDLE \
-            -e CPU_IDLE_GOV_MENU \
-            -e CPU_IDLE_GOV_TEO \
-            -e ARM_PSCI_CPUIDLE \
-            -e CPU_FREQ \
-            -e CPU_FREQ_STAT \
-            -e CPU_FREQ_TIMES \
-            -e CPU_FREQ_GOV_POWERSAVE \
-            -e CPU_FREQ_GOV_CONSERVATIVE \
-            -e CPU_FREQ_GOV_USERSPACE \
-            -e CPU_FREQ_GOV_ONDEMAND \
-            -e ZRAM \
-            -e ZSMALLOC \
-            -e ZRAM_WRITEBACK \
-            -e CRYPTO_LZ4 \
-            -e CRYPTO_LZ4HC \
-            -e CRYPTO_LZ4K \
-            -e CRYPTO_LZ4KD \
-            -e CRYPTO_ZSTD \
-            -e CRYPTO_842 \
-            -e CRYPTO_LZO \
-            -e CRYPTO_DEFLATE \
-            -e ZRAM_DEF_COMP_LZ4KD \
-            -e SWAP \
-            -e ZSWAP \
-            -e ANDROID_SIMPLE_LMK \
-            -e CPU_FREQ_GOV_SCHEDHORIZON \
-            -e CPU_FREQ_DEFAULT_GOV_SCHEDHORIZON \
-            --set-val LITTLE_CPU_MASK 15 \
-            --set-val BIG_CPU_MASK 112 \
-            --set-val PRIME_CPU_MASK 128 \
-            -e LRU_GEN \
-            -e LRU_GEN_ENABLED
+          scripts/config --file out/.config             -e KALLSYMS             -e KALLSYMS_ALL             -e KPROBES             -e HAVE_KPROBES             -e KPROBE_EVENTS             -e TMPFS_XATTR=y             -e TMPFS_POSIX_ACL             -e IP_NF_TARGET_TTL             -e IP6_NF_TARGET_HL             -e IP6_NF_MATCH_HL             -e UCLAMP_TASK             -e TCP_CONG_ADVANCED             -e TCP_CONG_BIC             -e TCP_CONG_CUBIC             -e TCP_CONG_WESTWOOD             -e TCP_CONG_HTCP             -e TCP_CONG_HSTCP             -e TCP_CONG_HYBLA             -e TCP_CONG_VEGAS             -e TCP_CONG_NV             -e TCP_CONG_SCALABLE             -e TCP_CONG_LP             -e TCP_CONG_VENO             -e TCP_CONG_YEAH             -e TCP_CONG_ILLINOIS             -e TCP_CONG_DCTCP             -e TCP_CONG_CDG             -e TCP_CONG_BBR             -e DEFAULT_BBR             -e NET_SCHED             -e NET_SCH_HTB             -e NET_SCH_HFSC             -e NET_SCH_PRIO             -e NET_SCH_MULTIQ             -e NET_SCH_RED             -e NET_SCH_SFB             -e NET_SCH_SFQ             -e NET_SCH_TEQL             -e NET_SCH_TBF             -e NET_SCH_CBS             -e NET_SCH_ETF             -e NET_SCH_TAPRIO             -e NET_SCH_GRED             -e NET_SCH_NETEM             -e NET_SCH_DRR             -e NET_SCH_MQPRIO             -e NET_SCH_SKBPRIO             -e NET_SCH_CHOKE             -e NET_SCH_QFQ             -e NET_SCH_CODEL             -e NET_SCH_FQ_CODEL             -e NET_SCH_CAKE             -e NET_SCH_FQ             -e NET_SCH_HHF             -e NET_SCH_PIE             -e NET_SCH_FQ_PIE             -e NET_SCH_INGRESS             -e NET_SCH_PLUG             -e NET_SCH_ETS             -e NET_SCH_FIFO             -e NET_SCH_DEFAULT             -e DEFAULT_FQ             -e MQ_IOSCHED_DEADLINE             -e MQ_IOSCHED_KYBER             -e IOSCHED_BFQ             -e BFQ_GROUP_IOSCHED             -e ENERGY_MODEL             -e CPU_IDLE             -e CPU_IDLE_GOV_MENU             -e CPU_IDLE_GOV_TEO             -e ARM_PSCI_CPUIDLE             -e CPU_FREQ             -e CPU_FREQ_STAT             -e CPU_FREQ_TIMES             -e CPU_FREQ_GOV_POWERSAVE             -e CPU_FREQ_GOV_CONSERVATIVE             -e CPU_FREQ_GOV_USERSPACE             -e CPU_FREQ_GOV_ONDEMAND             -e ZRAM             -e ZSMALLOC             -e ZRAM_WRITEBACK             -e CRYPTO_LZ4             -e CRYPTO_LZ4HC             -e CRYPTO_LZ4K             -e CRYPTO_LZ4KD             -e CRYPTO_ZSTD             -e CRYPTO_842             -e CRYPTO_LZO             -e CRYPTO_DEFLATE             -e ZRAM_DEF_COMP_LZ4KD             -e SWAP             -e ZSWAP             -e ANDROID_SIMPLE_LMK             -e CPU_FREQ_GOV_SCHEDHORIZON             -e CPU_FREQ_DEFAULT_GOV_SCHEDHORIZON             --set-val LITTLE_CPU_MASK 15             --set-val BIG_CPU_MASK 112             --set-val PRIME_CPU_MASK 128             -e LRU_GEN             -e LRU_GEN_ENABLED
             
           # 根据系统类型修改配置
           if [ "$SYSTEM" == "MIUI" ]; then
               echo "🔧 Apply MIUI specific configurations... (应用 MIUI 特定配置)"
-              scripts/config --file out/.config \
-                  --set-str STATIC_USERMODEHELPER_PATH /system/bin/micd \
-                  -e PERF_CRITICAL_RT_TASK \
-                  -e SF_BINDER \
-                  -e OVERLAY_FS \
-                  -d DEBUG_FS \
-                  -e MIGT \
-                  -e MIGT_ENERGY_MODEL \
-                  -e MIHW \
-                  -e PACKAGE_RUNTIME_INFO \
-                  -e BINDER_OPT \
-                  -e KPERFEVENTS \
-                  -e MILLET \
-                  -e PERF_HUMANTASK \
-                  -d LTO_CLANG \
-                  -d LOCALVERSION_AUTO \
-                  -e SF_BINDER \
-                  -e XIAOMI_MIUI \
-                  -d MI_MEMORY_SYSFS \
-                  -e TASK_DELAY_ACCT \
-                  -e MIUI_ZRAM_MEMORY_TRACKING \
-                  -d CONFIG_MODULE_SIG_SHA512 \
-                  -d CONFIG_MODULE_SIG_HASH \
-                  -e MI_FRAGMENTION \
-                  -e PERF_HELPER \
-                  -e BOOTUP_RECLAIM \
-                  -e MI_RECLAIM \
-                  -e RTMM
+              scripts/config --file out/.config                   --set-str STATIC_USERMODEHELPER_PATH /system/bin/micd                   -e PERF_CRITICAL_RT_TASK                   -e SF_BINDER                   -e OVERLAY_FS                   -d DEBUG_FS                   -e MIGT                   -e MIGT_ENERGY_MODEL                   -e MIHW                   -e PACKAGE_RUNTIME_INFO                   -e BINDER_OPT                   -e KPERFEVENTS                   -e MILLET                   -e PERF_HUMANTASK                   -d LTO_CLANG                   -d LOCALVERSION_AUTO                   -e SF_BINDER                   -e XIAOMI_MIUI                   -d MI_MEMORY_SYSFS                   -e TASK_DELAY_ACCT                   -e MIUI_ZRAM_MEMORY_TRACKING                   -d CONFIG_MODULE_SIG_SHA512                   -d CONFIG_MODULE_SIG_HASH                   -e MI_FRAGMENTION                   -e PERF_HELPER                   -e BOOTUP_RECLAIM                   -e MI_RECLAIM                   -e RTMM
           fi
             
           # 根据 KernelSU 变体修改配置
           if [ "$KSU" == "SukiSU-Ultra" ] || [ "$KSU" == "RKSU" ]; then
               echo "🔧 Applying SukiSU-Ultra & RKSU Configuration... (应用 SukiSU-Ultra & RKSU 配置)"
-              scripts/config --file out/.config \
-                  -e KSU \
-                  -e KSU_MANUAL_HOOK \
-                  -e KSU_SUSFS \
-                  -e KSU_SUSFS_HAS_MAGIC_MOUNT \
-                  -e KSU_SUSFS_SUS_PATH \
-                  -e KSU_SUSFS_SUS_MOUNT \
-                  -e KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT \
-                  -e KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT \
-                  -e KSU_SUSFS_SUS_KSTAT \
-                  -d KSU_SUSFS_SUS_OVERLAYFS \
-                  -e KSU_SUSFS_TRY_UMOUNT \
-                  -e KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT \
-                  -e KSU_SUSFS_SPOOF_UNAME \
-                  -e KSU_SUSFS_ENABLE_LOG \
-                  -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
-                  -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
-                  -e KSU_SUSFS_OPEN_REDIRECT \
-                  -d KSU_SUSFS_SUS_SU
+              scripts/config --file out/.config                   -e KSU                   -e KSU_MANUAL_HOOK                   -e KSU_SUSFS                   -e KSU_SUSFS_HAS_MAGIC_MOUNT                   -e KSU_SUSFS_SUS_PATH                   -e KSU_SUSFS_SUS_MOUNT                   -e KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT                   -e KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT                   -e KSU_SUSFS_SUS_KSTAT                   -d KSU_SUSFS_SUS_OVERLAYFS                   -e KSU_SUSFS_TRY_UMOUNT                   -e KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT                   -e KSU_SUSFS_SPOOF_UNAME                   -e KSU_SUSFS_ENABLE_LOG                   -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS                   -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG                   -e KSU_SUSFS_OPEN_REDIRECT                   -d KSU_SUSFS_SUS_SU
           elif [ "$KSU" == "KernelSU" ]; then
               echo "🔧 Applying KernelSU Configuration... (应用 KernelSU 配置)"
-              scripts/config --file out/.config \
-                  -e KSU
+              scripts/config --file out/.config                   -e KSU
           fi
             
           # 判断KPM是否启用并开启相关配置
           if [ "$KSU" == "SukiSU-Ultra" ] && [ "$KPM" == "enable" ]; then
               echo "🔧 Enabling KPM Configuration... (开启 KPM 配置)"
-              scripts/config --file out/.config \
-                  -e KPM
+              scripts/config --file out/.config                   -e KPM
           fi
             
           # 修改内核版本号
@@ -434,7 +277,7 @@ jobs:
               sed -i "4s/.*/SUBLEVEL = ${version_parts[2]}/" "$makefile_path"
             fi
 
-            sed -i "s/echo \"\$res\"/echo \"${custom_part}\"/g" "$KERNEL_SOURCE/scripts/setlocalversion"
+            sed -i "s/echo "\$res"/echo "${custom_part}"/g" "$KERNEL_SOURCE/scripts/setlocalversion"
           fi
             
           # 开始构建
