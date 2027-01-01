@@ -67,7 +67,7 @@ on:
 
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
@@ -82,7 +82,7 @@ jobs:
 
   build:
     needs: prepare
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: write
@@ -119,8 +119,9 @@ jobs:
       - name: 📦 Installation of dependencies (安装依赖)
         run: |
           echo "正在安装构建依赖..."
-          sudo apt update && sudo apt upgrade -y
-          sudo apt install -y             bc binutils-dev bison build-essential ca-certificates ccache cmake curl file flex             git libelf-dev libssl-dev make ninja-build python3-dev texinfo u-boot-tools xz-utils             zlib1g-dev libncurses-dev wget zip cpio python3 python3-pip tree gcc clang lld llvm jq
+          sudo apt-mark hold php* || true
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends             bc binutils-dev bison build-essential ca-certificates ccache cmake curl file flex             git libelf-dev libssl-dev make ninja-build python3-dev texinfo u-boot-tools xz-utils             zlib1g-dev libncurses-dev wget zip cpio python3 python3-pip tree gcc clang lld llvm jq
           echo "✅ Dependency installation complete (依赖安装完成)"
 
       - name: ⚙️ Configuring ccache (配置 ccache)
@@ -360,7 +361,7 @@ jobs:
 
   release:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
