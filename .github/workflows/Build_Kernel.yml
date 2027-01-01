@@ -197,11 +197,12 @@ jobs:
 
           if [ "$KSU_VARIANT" == "SukiSU-Ultra" ]; then
             curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s susfs-main
-            find -L "$KERNEL_SOURCE" -path "*KernelSU*" -name "*.c" -exec sed -i '/MODULE_IMPORT_NS/d' {} +
-            grep -rn "MODULE_IMPORT_NS" KernelSU/ || echo "✅ MODULE_IMPORT_NS removed successfully"
+            find -L "$KERNEL_SOURCE" -path "*KernelSU*" -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i '/MODULE_IMPORT_NS/d' {} +
+            find -L "$KERNEL_SOURCE" -path "*KernelSU*" -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i 's|#include <linux/pgtable.h>|#include <asm/pgtable.h>|g' {} +
           elif [ "$KSU_VARIANT" == "RKSU" ]; then
             curl -LSs "https://raw.githubusercontent.com/rsuntk/KernelSU/main/kernel/setup.sh" | bash -s main
-            find -L "$KERNEL_SOURCE" -path "*KernelSU*" -name "*.c" -exec sed -i '/MODULE_IMPORT_NS/d' {} +
+            find -L "$KERNEL_SOURCE" -path "*KernelSU*" -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i '/MODULE_IMPORT_NS/d' {} +
+            find -L "$KERNEL_SOURCE" -path "*KernelSU*" -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i 's|#include <linux/pgtable.h>|#include <asm/pgtable.h>|g' {} +
           elif [ "$KSU_VARIANT" == "KernelSU" ]; then
             curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s v0.9.5
           else
